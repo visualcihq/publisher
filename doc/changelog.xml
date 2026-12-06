@@ -1,5 +1,9 @@
 <changelog xmlns="urn:speedata.de:2014/changelog">
   <chapter version="5.9">
+    <entry version="5.9.43" date="2026-12-06" sha1="5cfbfe38">
+        <en summary="Text of colored words with reordered vowel signs.">In colored text, the extracted text (copy and paste, screen readers) no longer repeats syllables whose vowel sign is drawn before the consonant, for example in Myanmar or Tamil. Previously the title “ခေတ်သုံး” came out as “ခေခေတ်သုံး”. The printed page was correct.</en>
+        <de summary="Text farbiger Wörter mit vorangestellten Vokalzeichen.">In farbigem Text wiederholt der ausgelesene Text (Kopieren und Einfügen, Bildschirmlesegeräte) keine Silben mehr, deren Vokalzeichen vor dem Konsonanten steht, zum Beispiel in Birmanisch oder Tamil. Bisher wurde aus dem Titel „ခေတ်သုံး“ der Text „ခေခေတ်သုံး“. Die gedruckte Seite war richtig.</de>
+    </entry>
     <entry version="5.9.42" date="2026-12-05" sha1="71513197">
         <en summary="Language of image descriptions.">The new attribute <tt>language</tt> of <tt>Image</tt> sets the language of the image description (<tt>description</tt>) in PDF/UA documents. Screen readers then read, for example, an English description in an Arabic document with an English voice. Without the attribute, the description has the language of the document.</en>
         <de summary="Sprache von Bildbeschreibungen.">Mit dem neuen Attribut <tt>language</tt> von <tt>Image</tt> lässt sich in PDF/UA-Dokumenten die Sprache der Bildbeschreibung (<tt>description</tt>) angeben. Bildschirmlesegeräte lesen dann zum Beispiel eine englische Beschreibung in einem arabischen Dokument mit einer englischen Stimme vor. Ohne das Attribut hat die Beschreibung die Sprache des Dokuments.</de>
