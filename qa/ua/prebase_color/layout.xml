@@ -1,0 +1,15 @@
+<Layout xmlns="urn:speedata.de:2009/publisher/en" xmlns:sd="urn:speedata:2009/publisher/functions/en">
+  <!-- Colored text with a vowel sign drawn before its consonant (Myanmar
+       U+1031, medial ra U+103C): every syllable appears once in the
+       ActualText of the word, the kerns between the glyphs keep the color. -->
+  <PDFOptions format="PDF/UA" title="Reordered vowel signs in colored text" mainlanguage="en"/>
+  <Trace dump-structtree="yes"/>
+  <LoadFontfile name="Padauk" filename="padauk-subset.ttf"/>
+  <DefineFontfamily name="title" fontsize="24" leading="30"><Regular fontface="Padauk"/></DefineFontfamily>
+  <Record element="data">
+    <Output><Text>
+      <Paragraph color="green" role="H1"><Span language="my"><Fontface fontfamily="title"><Value>ခေတ်သုံးမြန်မာ သမ္မာကျမ်း</Value></Fontface></Span></Paragraph>
+      <Paragraph language="my"><Fontface fontfamily="title"><Value>ခေတ်သုံး</Value><Color name="green"><Value>မြန်မာ</Value></Color></Fontface></Paragraph>
+    </Text></Output>
+  </Record>
+</Layout>

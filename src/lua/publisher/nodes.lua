@@ -2555,7 +2555,12 @@ end
 -- The text of the glyphs `first` to `last` of `word` (all glyphs of the
 -- word in one list, for example the part on one line of a word broken
 -- across lines): from the first character of their clusters to the
--- character before the next cluster of the word.
+-- character before the next cluster of the word. A cluster can have
+-- glyphs in two parts, for example a vowel sign drawn before its
+-- consonant (Myanmar U+1031, Tamil U+0BC8) with something between the
+-- two glyphs that ends the marked content. Its text goes to the first
+-- of these parts only, so every character of the word appears once in
+-- the extracted text. The text is empty if the parts before took all.
 ---@param word table From `words_by_cluster`.
 ---@param first Node
 ---@param last Node
@@ -2586,7 +2591,19 @@ local function wordpart_text(word, first, last)
             stop = idx - 1
         end
     end
-    return { table.unpack(word.text, lo, stop) }
+    local taken = word.taken
+    if not taken then
+        taken = {}
+        word.taken = taken
+    end
+    local text = {}
+    for i = lo, stop do
+        if not taken[i] then
+            taken[i] = true
+            text[#text + 1] = word.text[i]
+        end
+    end
+    return text
 end
 
 local pdf_literal_subtype = node.subtype("pdf_literal")
@@ -2738,9 +2755,11 @@ function M.insert_actualtext(head)
                 else
                     text = wordpart_text(word, first, last)
                 end
-                if text and #text > 0 then
+                if text then
                     -- inside the text object, unless a color change in the
-                    -- word ends it
+                    -- word ends it. An empty text keeps the glyphs of a part
+                    -- whose characters another part already has out of the
+                    -- extracted text.
                     local mode = samecolor and actualtext_mode(first) or 1
                     ---@cast head Node
                     head, n = wrap_actualtext(head, first, last, text, word.lang, mode)
@@ -3026,6 +3045,23 @@ function M.finish_par(nodelist, _hsize, parameters)
     M.add_glue(n, "tail", { subtype = 15, width = 0, stretch = 2 ^ 16, stretch_order = 2 })
 end
 
+-- The attributes a kern between glyphs takes from the glyph after it. The
+-- color matters as well: a kern without it ends the color of the text, so
+-- the output would switch the color off and on again at every kern, and
+-- the marked content of a word (ActualText) would end there.
+local kern_attributes = { att_td_line, att_td_color, att_bgcolor, att_hyperlink, att_color }
+
+---@param kern integer Direct kern node.
+---@param from integer Direct node to copy the attributes from.
+local function copy_kern_attributes(kern, from)
+    for _, att in ipairs(kern_attributes) do
+        local val = d_has_attribute(from, att)
+        if val then
+            d_set_attribute(kern, att, val)
+        end
+    end
+end
+
 -- Inserts kern nodes between glyphs for HarfBuzz-shaped runs (font kerning
 -- is applied here rather than in TeX itself).
 ---@param nodelist Node
@@ -3053,23 +3089,8 @@ function M.hbkern(nodelist)
                 local kern = d_new(publisher.kern_node)
                 d_setkern(kern, curkern)
                 start = d_insert_before(start, head, kern)
-                local ul = d_has_attribute(head, att_td_line)
-                if ul then
-                    d_set_attribute(kern, att_td_line, ul)
-                end
-                local uccolor = d_has_attribute(head, att_td_color)
-                if uccolor then
-                    d_set_attribute(kern, att_td_color, uccolor)
-                end
-                local bgcolor = d_has_attribute(head, att_bgcolor)
-                if bgcolor then
-                    d_set_attribute(kern, att_bgcolor, bgcolor)
-                end
+                copy_kern_attributes(kern, head)
                 d_setproperty(kern, d_getproperty(head))
-                local hl = d_has_attribute(head, att_hyperlink)
-                if hl then
-                    d_set_attribute(kern, att_hyperlink, hl)
-                end
                 curkern = 0
             end
             if props then
@@ -3092,22 +3113,7 @@ function M.hbkern(nodelist)
                 if oldreplace then
                     d_setlink(kern, oldreplace)
                 end
-                local ul = d_has_attribute(head, att_td_line)
-                local uccolor = d_has_attribute(head, att_td_color)
-                local bgcolor = d_has_attribute(head, att_bgcolor)
-                local hyperlink = d_has_attribute(head, att_hyperlink)
-                if ul then
-                    d_set_attribute(kern, att_td_line, ul)
-                end
-                if uccolor then
-                    d_set_attribute(kern, att_td_color, uccolor)
-                end
-                if bgcolor then
-                    d_set_attribute(kern, att_bgcolor, bgcolor)
-                end
-                if hyperlink then
-                    d_set_attribute(kern, att_hyperlink, hyperlink)
-                end
+                copy_kern_attributes(kern, head)
                 d_setproperty(kern, d_getproperty(head))
                 curkern = 0
             end
