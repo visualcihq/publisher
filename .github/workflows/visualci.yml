@@ -1,0 +1,52 @@
+name: VisualCI
+on:
+  push:
+  pull_request:
+jobs:
+  qa:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: src/go/go.mod
+          cache-dependency-path: src/go/go.sum
+      - name: Install build tools
+        run: sudo apt-get update && sudo apt-get install -y rake liblua5.3-dev
+      - name: Build sp and the helper library
+        env:
+          CC_amd64_linux: gcc
+        run: |
+          rake build
+          rake buildlib
+      - name: Get sdluatex
+        run: |
+          wget -q https://download.speedata.de/files/extra/luatex_115-win-mac-linux.zip
+          unzip -q luatex_115-win-mac-linux.zip -d /tmp/luatex
+          cp /tmp/luatex/luatex/linux/sdluatex bin/
+          bin/sdluatex --version | head -1
+      - name: Run the QA tests
+        run: |
+          export PATH="$PWD/bin:$PATH"
+          # The same run `sp compare qa` does in each test folder, without the comparison.
+          find qa -name reference.pdf -printf '%h\n' | sort > /tmp/tests
+          wc -l < /tmp/tests
+          # A test that stops with an error (apart from tests marked expected-error) is left out:
+          # with the open source build these are the tests that need the Pro edition (barcodes, QR codes, cutmarks).
+          xargs -P4 -I{} sh -c 'cd "{}" && timeout 120 sp --suppressinfo > publisher.out 2>&1 || { [ -f expected-error ] || { echo "left out {}:"; grep "level=.error" publisher-protocol.xml | head -2; rm -f publisher.pdf; }; }' < /tmp/tests
+      - name: Collect the PDFs
+        run: |
+          mkdir -p visualci-pdfs
+          while read -r dir; do
+            name=$(echo "${dir#qa/}" | sed 's#/#--#g')
+            if [ -s "$dir/publisher.pdf" ]; then
+              cp "$dir/publisher.pdf" "visualci-pdfs/$name.pdf"
+            else
+              echo "no PDF: $name"; tail -5 "$dir/publisher.out" || true
+            fi
+          done < /tmp/tests
+          ls visualci-pdfs | wc -l
+      - uses: DocSpring/visualci/clients/github-action@v0.2.33
+        with:
+          token: ${{ secrets.VISUALCI_TOKEN }}
+          upload: visualci-pdfs
